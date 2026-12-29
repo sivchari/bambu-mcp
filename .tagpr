@@ -1,0 +1,12 @@
+# tagpr configuration
+# https://github.com/Songmu/tagpr
+#
+# The label tagpr:minor or tagpr:major on the release pull request raises more
+# than the patch number. A plain "minor" there does nothing.
+[tagpr]
+	vPrefix = true
+	releaseBranch = main
+	release = draft
+	# The version comes from the tag (see .goreleaser.yml), not from a file.
+	versionFile = -
+	changelog = true

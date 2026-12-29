@@ -1,0 +1,77 @@
+version: 2
+
+project_name: bambu-mcp
+
+before:
+  hooks:
+    - make credits
+
+builds:
+  - id: bambu-mcp
+    main: ./cmd/bambu-mcp
+    binary: bambu-mcp
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    ldflags:
+      # With the "v", as `go install` records the module version.
+      - -s -w -X main.version=v{{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: bambu-mcp
+    ids:
+      - bambu-mcp
+    formats: ['tar.gz']
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: ['zip']
+    files:
+      - LICENSE
+      - CREDITS
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+
+release:
+  # tagpr creates the draft, with its notes; this fills and publishes it.
+  use_existing_draft: true
+
+homebrew_casks:
+  - name: bambu-mcp
+    ids:
+      - bambu-mcp
+    binaries:
+      - bambu-mcp
+    homepage: "https://github.com/sivchari/bambu-mcp"
+    description: "MCP server for Bambu Lab 3D printers"
+    repository:
+      owner: sivchari
+      name: homebrew-tap
+      token: '{{ index .Env "HOMEBREW_TAP_GITHUB_TOKEN" }}'
+    # Without the token the release still succeeds and the tap is left alone.
+    skip_upload: '{{ if index .Env "HOMEBREW_TAP_GITHUB_TOKEN" }}false{{ else }}true{{ end }}'
+    caveats: |
+      The cameras of some printer models need ffmpeg (brew install ffmpeg).
+      Slicing needs Bambu Studio.
+    hooks:
+      post:
+        # The binary is not notarized by Apple, so Gatekeeper would refuse to
+        # run it while it carries the quarantine attribute.
+        install: |
+          if OS.mac?
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/bambu-mcp"]
+          end
