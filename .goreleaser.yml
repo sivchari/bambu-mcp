@@ -71,7 +71,7 @@ homebrew_casks:
       post:
         # The binary is not notarized by Apple, so Gatekeeper would refuse to
         # run it while it carries the quarantine attribute.
-        install: |
-          if OS.mac?
-            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/bambu-mcp"]
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/bambu-mcp"]
           end
